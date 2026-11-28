@@ -180,7 +180,7 @@ function AvisosEspejo({ user, miAviso }) {
 // Pantalla de carga: el icono de la app, dibujando la marca una y otra vez
 function Cargando() {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#2c5b43', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
+    <div style={{ position: 'fixed', inset: 0, background: '#1a6b6f', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
       <style>{`.pz-tick{stroke-dasharray:100;stroke-dashoffset:100;animation:pz-tick 1.7s ease-in-out infinite}
 @keyframes pz-tick{0%{stroke-dashoffset:100}45%{stroke-dashoffset:0}80%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @media (prefers-reduced-motion:reduce){.pz-tick{animation:none;stroke-dashoffset:0}}`}</style>
@@ -188,7 +188,7 @@ function Cargando() {
   <path d="M50 24 C 38 8 24 10 20 16 C 28 28 42 30 50 24 Z" fill="#8fb868"/>
   <path d="M50 24 C 62 8 76 10 80 16 C 72 28 58 30 50 24 Z" fill="#8fb868"/>
   <circle cx="50" cy="60" r="31" fill="#fff"/>
-  <circle cx="50" cy="60" r="23" fill="#2c5b43"/>
+  <circle cx="50" cy="60" r="23" fill="#1a6b6f"/>
   <path className="pz-tick" d="M39 61 L47 69 L62 51" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" pathLength="100"/>
 </svg>
     </div>

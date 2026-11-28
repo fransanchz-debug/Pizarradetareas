@@ -157,7 +157,7 @@ por identificador (`pizarra_trabajadores`), así que eso no se rompe.
 
 ## Iconos y pantalla de carga — 28/11/2026
 - Iconos nuevos (opción B de Fran, emparentados con appero: verde oscuro, dos hojas, disco blanco con ✓): pizarra `#3d673e` (`iconos/icono-*.png`,
-  `apple-touch-icon.png`), espejo `#2c5b43` (`iconos/espejo-*`). `theme-color` y manifests con esos colores. Quien ya tenga la app instalada con el
+  `apple-touch-icon.png`), espejo `#1a6b6f` (`iconos/espejo-*`). `theme-color` y manifests con esos colores. Quien ya tenga la app instalada con el
   icono viejo debe quitarla y volver a añadirla para verlo. (Fran tiene aún un acceso directo antiguo «TareasSemanales», el de Netlify.)
 - Pantalla de carga: componente `Cargando` (y el mismo SVG dentro de `#root` en `index.html`, para antes de que arranque React): el icono con el ✓ que
   se dibuja una y otra vez (`.pz-tick`, 1,7 s; sin animación si el aparato pide «reducir movimiento»).
