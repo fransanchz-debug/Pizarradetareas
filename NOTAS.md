@@ -154,3 +154,10 @@ por identificador (`pizarra_trabajadores`), así que eso no se rompe.
 - Sin botón: en un móvil en horizontal (`innerWidth > innerHeight` y alto ≤ 520 px; ordenador y tablet no) aparece `CalendarioSemana` a pantalla completa:
   lunes a domingo, una columna por día, solo lectura (finca + nombre de la tarea a 2 líneas, sin trabajadores). Se cambia de semana DESLIZANDO el dedo (izquierda = siguiente, derecha = anterior); sin flechas. Letra elegida por Fran: opción B (variables CSS `--cal-t` 17px, `--cal-e` 12px, `--cal-d` 14px; hasta 3 líneas con guiones).
   Los días pasados salen del histórico (se lee desde el lunes mostrado). Al volver a vertical desaparece. Solo en la pizarra (no en la espejo). Prueba: `t17.js`.
+
+## Iconos y pantalla de carga — 28/11/2026
+- Iconos nuevos (opción B de Fran, emparentados con appero: verde oscuro, dos hojas, disco blanco con ✓): pizarra `#3d673e` (`iconos/icono-*.png`,
+  `apple-touch-icon.png`), espejo `#2c5b43` (`iconos/espejo-*`). `theme-color` y manifests con esos colores. Quien ya tenga la app instalada con el
+  icono viejo debe quitarla y volver a añadirla para verlo. (Fran tiene aún un acceso directo antiguo «TareasSemanales», el de Netlify.)
+- Pantalla de carga: componente `Cargando` (y el mismo SVG dentro de `#root` en `index.html`, para antes de que arranque React): el icono con el ✓ que
+  se dibuja una y otra vez (`.pz-tick`, 1,7 s; sin animación si el aparato pide «reducir movimiento»).

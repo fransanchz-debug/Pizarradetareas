@@ -230,6 +230,24 @@ function CalendarioSemana({ boardTasks, historyTasks, fincas, hoyStr, user }) {
 }
 // ===== FIN CALENDARIO SEMANAL =====
 
+// Pantalla de carga: el icono de la app, dibujando la marca una y otra vez
+function Cargando() {
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#3d673e', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
+      <style>{`.pz-tick{stroke-dasharray:100;stroke-dashoffset:100;animation:pz-tick 1.7s ease-in-out infinite}
+@keyframes pz-tick{0%{stroke-dashoffset:100}45%{stroke-dashoffset:0}80%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.pz-tick{animation:none;stroke-dashoffset:0}}`}</style>
+      <svg viewBox="0 0 100 100" width="132" height="132" role="img" aria-label="Cargando">
+  <path d="M50 24 C 38 8 24 10 20 16 C 28 28 42 30 50 24 Z" fill="#8fb868"/>
+  <path d="M50 24 C 62 8 76 10 80 16 C 72 28 58 30 50 24 Z" fill="#8fb868"/>
+  <circle cx="50" cy="60" r="31" fill="#fff"/>
+  <circle cx="50" cy="60" r="23" fill="#3d673e"/>
+  <path className="pz-tick" d="M39 61 L47 69 L62 51" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" pathLength="100"/>
+</svg>
+    </div>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [fincas, setFincas] = useState([]);
@@ -1085,7 +1103,7 @@ function App() {
   const getFincaTag = (fincaName) => 'F' + nombreFinca(fincaName).replace(/^finca\s*/i, '').replace(/ y /g, '-').replace(/\s+/g, '');
 
   if (!user && !loading) return <LoginScreen />;
-  if (loading) return <div className="flex items-center justify-center h-[100dvh] bg-slate-50 font-bold text-slate-500 text-xl">⏳ Cargando Tareas Semanales...</div>;
+  if (loading) return <Cargando />;
 
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-slate-50">
