@@ -1,5 +1,12 @@
 const { useState, useEffect } = React;
 
+// Las tareas salen agrupadas por finca (orden de las fincas) y, dentro de cada una, por su orden.
+const ordenarPorFinca = (tareas, fincas) => {
+  const rango = new Map(fincas.map((f, i) => [f.id, i]));
+  const r = (t) => (rango.has(t.fincaId) ? rango.get(t.fincaId) : 9999);
+  return [...tareas].sort((a, b) => r(a) - r(b) || (a.order || 0) - (b.order || 0));
+};
+
 // --- IDENTIFICADOR DE LA PIZARRA ---
 const APP_ID = "ecologicos-almeria-v1"; 
 
@@ -322,7 +329,8 @@ function App() {
 
   // Tareas del día elegido (hoy o mañana), por fecha
   const dia = diaHoy ? diaHoy[vista] : null;
-  const tareasDelDia = dia ? boardTasks.filter(t => (t.targetDateStr || t.dateString) ? (t.targetDateStr || t.dateString) === dia.fecha : t.dayId === dia.id).sort((a, b) => (a.order || 0) - (b.order || 0)) : [];
+  const tareasDelDia = dia ? ordenarPorFinca(boardTasks.filter(t => (t.targetDateStr || t.dateString) ? (t.targetDateStr || t.dateString) === dia.fecha : t.dayId === dia.id), fincas) : [];
+  const grupos = []; tareasDelDia.forEach(t => { const g = grupos[grupos.length - 1]; if (g && g.fincaId === t.fincaId) g.tareas.push(t); else grupos.push({ fincaId: t.fincaId, tareas: [t] }); });
 
   const pub = dia ? publicados[dia.fecha] : null;
   const diaPublicado = !!pub;
@@ -391,7 +399,10 @@ function App() {
                   {quitadasDia.map((q, i) => <div key={i} className="line-through">{q}</div>)}
                 </div>
               )}
-              {diaPublicado && tareasDelDia.map(task => {
+              {diaPublicado && grupos.map(grupo => { const fg = getFincaData(grupo.fincaId); const varios = grupo.tareas.length > 1; return (
+              <div key={grupo.fincaId || 'sin'} className={`rounded-xl p-1.5 space-y-2 border-2 ${fg.color.split(' ')[0]} ${fg.color.split(' ')[1]}`}>
+              {varios && <div className="text-sm font-black text-slate-700 px-2 pt-0.5">{getFincaTag(fg.name)} · {grupo.tareas.length} tareas</div>}
+              {grupo.tareas.map((task, pos) => {
                 const finca = getFincaData(task.fincaId);
                 const hasNotes = task.notes && task.notes.trim().length > 0;
                 const taskWorkers = workers.filter(w => (task.workerIds || []).includes(w.id));
@@ -407,6 +418,7 @@ function App() {
                       <div className="p-3 flex-1 flex flex-col justify-center">
                          <div className="flex justify-between items-center mb-1.5">
                            <div className="flex gap-2 items-center">
+                             {varios && <span className={`text-xs font-black text-white px-2 py-0.5 rounded-full ${finca.handleColor}`}>{pos + 1}º</span>}
                              <span className={`text-xs font-black px-2 py-0.5 rounded bg-white border shadow-sm text-slate-700 ${finca.color.split(' ')[1]}`}>{fincaEtiqueta}</span>
                              {cambiosDia[task.id] && <span className={`text-xs font-black px-2 py-0.5 rounded shadow-sm text-white ${cambiosDia[task.id] === 'nueva' ? 'bg-emerald-600' : 'bg-amber-500'}`}>{cambiosDia[task.id] === 'nueva' ? 'NUEVA' : 'CAMBIADA'}</span>}
                            </div>
@@ -435,6 +447,7 @@ function App() {
                   </div>
                 );
               })}
+              </div>); })}
               {diaPublicado && tareasDelDia.length === 0 && (
                 <div className="h-full flex flex-col items-center justify-center text-slate-500 p-6 text-center">
                   <span className="text-4xl mb-3">🏖️</span>

@@ -27,6 +27,7 @@ echo "== t14 (Ajustes > Trabajadores con appero)"; node t14.js
 echo "== t15 (acceso directo en la pantalla de inicio)"; node t15.js
 echo "== t16 (Tareas listas)";             node t16.js
 echo "== t17 (calendario semanal al girar)";    node t17.js
+echo "== t18 (tareas agrupadas por finca y numeradas)"; FECHA=2026-11-17T09:00:00 node t18.js
 echo "== envío de notificaciones (servicio falso + descifrado)"
 if python3 -c "import pywebpush, google.auth" 2>/dev/null; then python3 probar_push.py | tail -3; python3 probar_trabajadores.py | tail -3; python3 probar_sync.py | tail -3; else echo "(sin pywebpush: pip install pywebpush google-auth requests; se salta)"; fi
 echo "Lo importante: ninguna línea que empiece por ERR, y los resultados iguales que la vez anterior."

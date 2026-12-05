@@ -13,6 +13,14 @@ const COLOR_PALETTE = [
   { id: 'yellow', color: 'bg-yellow-100 border-yellow-500 text-yellow-900', handleColor: 'bg-yellow-500' }
 ];
 
+// Las tareas de un día salen agrupadas por finca (en el orden de las fincas de Ajustes) y, dentro de cada finca, por su orden.
+const ordenarPorFinca = (tareas, fincas) => {
+  const rango = new Map(fincas.map((f, i) => [f.id, i]));
+  const r = (t) => (rango.has(t.fincaId) ? rango.get(t.fincaId) : 9999);
+  return [...tareas].sort((a, b) => r(a) - r(b) || (a.order || 0) - (b.order || 0));
+};
+
+
 function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -186,7 +194,7 @@ function CalendarioSemana({ boardTasks, historyTasks, fincas, hoyStr, user }) {
     const porId = new Map();
     [...historyTasks, ...historiaSemana].filter(t => t.snapshotDate === fecha).forEach(t => porId.set(String(t.id).split('_').slice(1).join('_') || t.id, t));
     boardTasks.filter(t => (t.targetDateStr || t.dateString) === fecha).forEach(t => porId.set(t.id, t));
-    return [...porId.values()].sort((a, b) => (a.order || 0) - (b.order || 0));
+    return ordenarPorFinca([...porId.values()], fincas);
   };
   const nombreF = (n) => (n || '?').replace(/\s*y\s*/gi, ' y ').replace(/\s+/g, ' ').trim();
   const finca = (id) => { const f = fincas.find(f => f.id === id); return f ? { ...f, name: nombreF(f.name) } : { name: '?', color: 'bg-gray-100 border-gray-400', handleColor: 'bg-gray-400' }; };
@@ -750,16 +758,15 @@ function App() {
     
     if (sourceItem.id === targetTask.id) return;
 
-    const diaTasks = boardTasks.filter(t => t.dayId === dia.id).sort((a, b) => (a.order || 0) - (b.order || 0));
-    const targetIndex = diaTasks.findIndex(t => t.id === targetTask.id);
-
-    let newOrder;
-    if (targetIndex === 0) {
-       newOrder = (diaTasks[0].order || Date.now()) - 1000;
-    } else {
-       const prevOrder = diaTasks[targetIndex - 1].order || 0;
-       const nextOrder = targetTask.order || Date.now();
-       newOrder = prevOrder + (nextOrder - prevOrder) / 2;
+    // Solo se ordena dentro de la misma finca: una tarea no se cuela entre las de otra finca
+    const mismaFinca = sourceItem.fincaId === targetTask.fincaId;
+    if (source === 'board' && sourceItem.dayId === dia.id && !mismaFinca) return;
+    let newOrder = Date.now();
+    if (mismaFinca) {
+      const grupo = ordenarPorFinca(boardTasks.filter(t => t.dayId === dia.id && t.fincaId === targetTask.fincaId && t.id !== sourceItem.id), fincas);
+      const targetIndex = grupo.findIndex(t => t.id === targetTask.id);
+      if (targetIndex <= 0) newOrder = (grupo[0] ? (grupo[0].order || Date.now()) : Date.now()) - 1000;
+      else newOrder = ((grupo[targetIndex - 1].order || 0) + (targetTask.order || Date.now())) / 2;
     }
 
     if (source === 'catalog') {
@@ -1009,7 +1016,8 @@ function App() {
       const el = document.querySelector(`[data-tarea-id="${a.task.id}"]`);
       if (el) el.style.transform = '';
       if (a.y === undefined) return;
-      const otras = [...document.querySelectorAll(`[data-columna="${a.dia.id}"] [data-tarea-id]`)].filter(x => x.dataset.tareaId !== a.task.id);
+      const otras = [...document.querySelectorAll(`[data-columna="${a.dia.id}"] [data-tarea-id]`)].filter(x => x.dataset.tareaId !== a.task.id && x.dataset.finca === a.task.fincaId);
+      if (otras.length === 0) return;
       let idx = otras.findIndex(x => { const r = x.getBoundingClientRect(); return a.y < r.top + r.height / 2; });
       if (idx === -1) idx = otras.length;
       const porId = Object.fromEntries(boardTasksRef.current.map(t => [t.id, t]));
@@ -1129,7 +1137,8 @@ function App() {
       {/* PIZARRA: en el móvil, un día por pantalla (deslizar); en el ordenador, columnas */}
       <div ref={kanbanScrollRef} className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-2 flex gap-3 items-stretch bg-slate-100/50 snap-x snap-mandatory sm:snap-none">
         {dias.map(dia => {
-          const tareasDelDia = boardTasks.filter(t => t.dayId === dia.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+          const tareasDelDia = ordenarPorFinca(boardTasks.filter(t => t.dayId === dia.id), fincas);
+          const grupos = []; tareasDelDia.forEach(t => { const g = grupos[grupos.length - 1]; if (g && g.fincaId === t.fincaId) g.tareas.push(t); else grupos.push({ fincaId: t.fincaId, tareas: [t] }); });
           const hayAyer = tareasDeFecha(diaAnterior(dia.dateString)).length > 0;
           return (
             <div key={dia.id} data-hoy={dia.esHoy ? "true" : "false"} data-columna={dia.id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropOnColumn(e, dia)}
@@ -1161,7 +1170,10 @@ function App() {
               </div>
 
               <div className="flex-1 p-1.5 space-y-1.5 overflow-y-auto">
-                {tareasDelDia.map((task) => {
+                {grupos.map((grupo) => { const fg = getFincaData(grupo.fincaId); const varios = grupo.tareas.length > 1; return (
+                <div key={grupo.fincaId || 'sin'} data-grupo={grupo.fincaId} className={`rounded-xl p-1 space-y-1 border ${fg.color.split(' ')[0]} ${fg.color.split(' ')[1]}`}>
+                {varios && <div className="text-xs font-black text-slate-700 px-1.5 pt-0.5">{getFincaTag(fg.name)} · {grupo.tareas.length} tareas</div>}
+                {grupo.tareas.map((task, pos) => {
                   const finca = getFincaData(task.fincaId);
                   const hasNotes = task.notes && task.notes.trim().length > 0;
                   const taskWorkers = workers.filter(w => (task.workerIds || []).includes(w.id));
@@ -1170,7 +1182,7 @@ function App() {
                   const abrir = () => { if (Date.now() - ultimoArrastre.current < 500) return; setBoardTaskMenu(task); setShowWorkersDropdown(false); };
 
                   return (
-                    <div key={task.id} data-tarea-id={task.id}
+                    <div key={task.id} data-tarea-id={task.id} data-finca={task.fincaId}
                       draggable={punteroFino}
                       onDragStart={(e) => handleDragStart(e, task, 'board')}
                       onDragEnd={handleDragEnd}
@@ -1185,7 +1197,10 @@ function App() {
                         <div className={`w-2 ${finca.handleColor} shrink-0`}></div>
                         <div className="px-2 py-1.5 flex-1 flex flex-col justify-center">
                           <div className="flex justify-between items-center mb-0.5">
-                            <span className={`text-xs font-black px-1.5 rounded bg-white border text-slate-700 ${finca.color.split(' ')[1]}`}>{getFincaTag(finca.name)}</span>
+                            <span className="flex items-center gap-1">
+                              {varios && <span data-numero className={`text-xs font-black text-white px-1.5 rounded-full ${finca.handleColor}`}>{pos + 1}º</span>}
+                              <span className={`text-xs font-black px-1.5 rounded bg-white border text-slate-700 ${finca.color.split(' ')[1]}`}>{getFincaTag(finca.name)}</span>
+                            </span>
                             <span className="flex items-center gap-1.5">
                               {(task.fotos || []).length > 0 && <span className="text-xs font-bold text-slate-600">📷 {task.fotos.length}</span>}
                               {hasStars && <span className="text-base">{'⭐'.repeat(task.stars)}</span>}
@@ -1211,6 +1226,7 @@ function App() {
                     </div>
                   );
                 })}
+                </div>); })}
                 {(() => {
                   const mias = misTareas.filter(t => t.fecha === dia.dateString).sort((a, b) => (a.hecha ? 1 : 0) - (b.hecha ? 1 : 0) || (a.order || 0) - (b.order || 0));
                   if (mias.length === 0) return null;
@@ -1245,7 +1261,7 @@ function App() {
                   );
                 })()}
                 {tareasDelDia.length === 0 && !misTareas.some(t => t.fecha === dia.dateString) && <div className="h-full flex items-center justify-center text-slate-500 text-sm p-2 text-center">Sin tareas. Toca «＋ Añadir tarea»{hayAyer ? ' o «↻ Repetir día anterior»' : ''}.</div>}
-                {tareasDelDia.length > 1 && <div className="text-center text-xs text-slate-500 pt-1">{punteroFino ? 'Arrastra una tarea para cambiar el orden' : 'Mantén pulsada una tarea y arrástrala para cambiar el orden'}</div>}
+                {tareasDelDia.length > 1 && <div className="text-center text-xs text-slate-500 pt-1">{punteroFino ? 'Arrastra una tarea para ordenarla dentro de su finca' : 'Mantén pulsada una tarea y arrástrala para ordenarla dentro de su finca'}</div>}
               </div>
             </div>
           );
